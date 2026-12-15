@@ -1,8 +1,147 @@
-# 수집 진단 로그 운영
+# 개발 안내
+
+개발 환경 셋업, 개발 워크플로우, 수집 진단 로그 운영을 한 파일에 모았다.
+(2026-12-15 ADR-0025: development/·operations/ 폴더를 없애고 병합. 원문은 그대로다.)
+
+## 1. 개발 환경 셋업
+
+### 요구사항
+
+- **Python 3.12+** (pyproject `requires-python`)
+- **uv** 권장 (빠른 패키지 매니저) 또는 pip
+- git
+
+### uv 설치 (권장)
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv python install 3.12
+```
+
+### 프로젝트 설치
+
+```bash
+# uv
+uv venv --python 3.12
+source .venv/bin/activate
+uv pip install -e ".[dev,oracle]"
+
+# 또는 pip
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev,oracle]"
+```
+
+### pre-commit 훅
+
+```bash
+make hooks     # pre-commit install
+```
+
+### 자주 쓰는 명령 (`make help`)
+
+| 명령 | 하는 일 |
+|------|---------|
+| `make fmt` | ruff 포맷 + 자동수정 |
+| `make lint` | ruff 린트 |
+| `make typecheck` | mypy |
+| `make test` | 빠른 테스트 (slow 제외) |
+| `make test-all` | 전체 (네트워크/데이터 필요) |
+| `make check` | lint + typecheck + test (커밋 전) |
+
+### 머신을 옮겼을 때 (노트북 ↔ 데스크톱)
+
+git 에 없는 것들이 있다. 코드만 `pull` 하고 끝내면 API 가 503 으로 뜬다.
+
+```bash
+git pull
+make setup     # .venv + 파이썬/프런트 의존성
+make data      # marcap 클론 + 수정주가 빌드 + 지연분 보충 (수 분)
+```
+
+| 항목 | git 에 있나 | 어떻게 |
+|---|---|---|
+| 코드·문서·ADR | ✅ | `git pull` |
+| `.venv`, `web/node_modules` | ❌ | `make setup` |
+| `data/marcap`, `data/derived/**` | ❌ (대용량) | `make data` |
+| `.env` (KIS·DART 키) | ❌ (비밀) | 손으로 옮긴다. 예시는 `.env.example` |
+| MCP 인증 토큰 (Linear 등) | ❌ (머신별) | 대화형 세션에서 `/mcp` → 재인증 |
+| playwright (UI 캡처용) | ❌ (전역 도구) | 필요할 때 `uv pip install playwright && python -m playwright install chromium` |
+
+이미 받아둔 marcap 을 최신으로만 올리려면 `make data-refresh`.
+
+### 데이터 준비 (marcap)
+
+가격/시총 데이터는 커밋하지 않는다 (`.gitignore`의 `*.parquet`, `data/`). 로컬에 clone:
+
+```bash
+# data/ 아래(무시됨)에 clone. --depth 1 로 최신 스냅샷만 받는다.
+# 전체 이력까지 받으면 3.4GB 지만 우리는 최신 parquet 만 쓴다.
+git clone --depth 1 https://github.com/FinanceData/marcap.git data/marcap
+```
+
+갱신은 같은 디렉터리에서 `git pull --depth 1`. 로더가 보는 경로는
+`data/marcap/data/marcap-{연도}.parquet` (1995~현재).
+marcap 저장소 갱신은 며칠~몇 주 늦으므로 그 공백은 `scripts/update_recent.py` 가 채운다 (BORB-44).
+
+수급(외인/기관/개인)은 아직 미정 (ADR-0002). KIS API 도입 시 별도 안내.
+
+### 비밀정보
+
+- API 키·토큰은 **절대 커밋하지 않는다.** `.env`, `*.key`, `kis_token.json` 등은 `.gitignore`+
+  `.claude/settings.json` deny로 이중 차단.
+- KIS 인증정보는 `.env`(로컬)로 주입. 예시는 `.env.example`(도입 시 추가) 참조.
+
+### MCP (선택, 개발 보조용)
+
+- **실행 경로엔 넣지 않는다** (CLAUDE.md). API 검색·이슈 관리 등 개발 보조로만.
+- 서버 등록은 `.mcp.json`(리포에 있음)이 이미 하고 있다 — Linear·KIS Code Assistant 둘 다.
+  새 머신에서는 Claude Code 첫 실행 때 이 프로젝트 MCP 를 신뢰할지 묻는다.
+- **Linear** (이슈 관리): 등록은 끝났고 **인증만 남는다** — 대화형 세션에서 `/mcp` → linear → 브라우저 로그인.
+  엔드포인트 `https://mcp.linear.app/mcp` (HTTP). `/sse`는 폐기됨(404).
+- **KIS Code Assistant** (API 검색 보조): `uv` + Python 3.12 필요. 인증 없음.
+- MCP 인증(OAuth)은 브라우저 상호작용이 필요해 **대화형 세션에서 사용자가 직접** 해야 한다.
+
+## 2. 개발 워크플로우
+
+혼자 개발하지만 GitHub에 공개·기록으로 남기므로 최소 규율을 지킨다.
+
+### 브랜치 & 커밋
+
+- `master`에 직접 커밋하지 않는다. 작업은 브랜치에서.
+  - 이름: `feat/…`, `fix/…`, `docs/…`, `chore/…`
+- 커밋 메시지: `<type>: <요약>` (한국어 OK). 예: `feat: marcap 로더 + point-in-time universe`.
+- 커밋 전 `make check` (lint + typecheck + test) 통과.
+
+### PR
+
+- 작은 단위로. 한 PR = 한 관심사.
+- CI(GitHub Actions) 통과 필수.
+- 방법론에 영향 주는 변경(신호 채택, look-ahead 처리, 3분할 등)은 **ADR을 함께** 추가/갱신.
+
+### 문서 규율
+
+- **지침서(`foundation/PROJECT_GUIDELINES.md`) 변경은 실제 구현·데이터·실거래 경험 기반으로만** (§0.1,
+  README 버전 관리 원칙). 머릿속 시뮬레이션으로 갱신하지 않는다.
+- 지침서 변경 시 `archive/CHANGELOG-guidelines-v4.md`(2026-12-15 이후 변경 이력은 ADR)에 버전 엔트리, 상위 호환 유지.
+- 구현 결정은 지침서가 아니라 **ADR**(`docs/adr/`)에 기록.
+
+### Linear 연동
+
+- 빌드 단계·TBD 항목은 Linear 이슈로 관리(인증 후). 이슈 ↔ 브랜치 이름/PR 연결.
+- **주의:** Linear MCP는 이슈 관리(개발 보조)로만. 매매 실행 경로와 무관 (CLAUDE.md).
+
+### 절대 하지 말 것
+
+- 비밀정보(API 키·토큰) 커밋 (`.gitignore` + `.claude` deny로 막혀 있으나 항상 확인).
+- 대용량 데이터(marcap parquet 등) 커밋.
+- 방법론 가드레일 우회 (survivorship/look-ahead/3분할 — CLAUDE.md). 어기면 백테스트 전체 무효.
+
+## 3. 수집 진단 로그 운영
 
 적용일: 2026-11-10. 정본 구현은 `src/collection_logging.py`.
 
-## 구성과 적용 범위
+### 구성과 적용 범위
 
 - `python-json-logger` 4.x(BSD-2-Clause)가 JSON 직렬화를 담당한다.
 - Python 표준 `QueueHandler`, `QueueListener`, `RotatingFileHandler`를 사용한다.
@@ -15,7 +154,7 @@
   수집 종료 후 정상적인 서버 재시작이 필요하다. 이 변경 때문에 수집을 시작하거나
   실행 중 서버를 강제 종료하지 않는다.
 
-## 저장과 조회
+### 저장과 조회
 
 상세 기록은 Git에서 제외된 `data/logs/collection/` 아래에 UTF-8 JSONL로 저장한다.
 한 줄이 하나의 이벤트다. 첫 이벤트가 발생할 때 자동으로 파일을 만든다.
@@ -44,7 +183,7 @@ Get-Content -LiteralPath $latestLog.FullName | ForEach-Object { $_ | ConvertFrom
     Select-Object timestamp, event, endpoint, http_status, provider_code, run_id
 ```
 
-## 이벤트와 해석
+### 이벤트와 해석
 
 | 이벤트 | 주요 필드 | 답할 수 있는 질문 |
 |---|---|---|
@@ -71,7 +210,7 @@ Get-Content -LiteralPath $latestLog.FullName | ForEach-Object { $_ | ConvertFrom
 예외로 회차가 먼저 종료된 경우 늦게 도착한 요청 기록은 파일에 남지만, 이미 출력된
 종료 이벤트의 counts에는 포함되지 않는다. counts는 종료 이벤트 당시의 스냅샷이다.
 
-## 보관 정책
+### 보관 정책
 
 - 파일당 10 MiB에서 회전하고 `.1`~`.5` 백업을 유지한다.
 - 프로세스 실행 한 번당 현재 파일 포함 약 60 MiB 상한이다(마지막 레코드 크기만큼 차이 가능).
@@ -82,7 +221,7 @@ Get-Content -LiteralPath $latestLog.FullName | ForEach-Object { $_ | ConvertFrom
   운영 중 폴더 크기를 확인하고, 필요하면 별도 보관 작업을 추가한다.
 - 기존 `_update_log.jsonl` 요약 파일에는 이번 변경의 회전·보존 정책을 적용하지 않는다.
 
-## 보안과 실패 시 동작
+### 보안과 실패 시 동작
 
 허용 목록에 있는 진단 필드만 기록한다. 요청 헤더·전체 파라미터·토큰 응답 본문·
 서버 응답 원문·계좌번호·예외 문자열·스택의 지역변수는 기록하지 않는다.
@@ -101,7 +240,7 @@ Get-Content -LiteralPath $latestLog.FullName | ForEach-Object { $_ | ConvertFrom
 손실될 수 있으며, fsync나 원격 복제에 의한 영속성 보장은 없다.
 반복 오류를 생략하지 않고 각 시도를 기록한다. 파일 회전으로 저장량을 제한한다.
 
-## 이 로그로 해결할 수 없는 것
+### 이 로그로 해결할 수 없는 것
 
 - KIS의 방화벽/WAF/계정 정책 내부 판단: 302 발생 시점·범위는 확인해도 차단 사유는 KIS 확인 필요.
 - HTTP 200과 `rt_cd=0`만으로 데이터 완전성 판단: 누락 날짜/중복/필드 차이는 별도 데이터 검증 필요.
@@ -115,7 +254,7 @@ Get-Content -LiteralPath $latestLog.FullName | ForEach-Object { $_ | ConvertFrom
 - https://nhairs.github.io/python-json-logger/latest/quickstart/
 - https://docs.python.org/3.12/library/logging.handlers.html
 
-## 적용 검증
+### 적용 검증
 
 - 전체 기존/신규 테스트 112개 통과. 신규 로그 테스트 10개 포함.
 - 공통 로깅·KIS 인증·클라이언트 모듈 mypy 통과, 해당 모듈 및 신규 테스트 Ruff 통과.

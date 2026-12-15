@@ -729,8 +729,8 @@ docs/foundation/DATA_SCHEMA.md         데이터 계약
 docs/research/hypotheses/              확인 대기 원재료
 docs/research/FINDINGS.md              실제 분석 결과
 docs/adr/                              구현 결정 기록
-docs/development/                      개발 환경·기여 절차
-docs/project/                          진행 상황·변경 이력
+docs/DEVELOPMENT.md                    개발 환경·기여 절차·수집 로그 운영
+docs/archive/                          끝난 문서 보관 (옛 변경 이력·작업 대장)
 CLAUDE.md                              코드·도구 사용 규칙
 ```
 

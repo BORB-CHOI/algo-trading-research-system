@@ -167,7 +167,7 @@
 
 ### 안 고친 것
 
-`docs/project/CHANGELOG.md` 는 날짜별 기록이라 옛 이름을 그대로 뒀다. 바꾸면 그때의 기록이
+`docs/archive/CHANGELOG-guidelines-v4.md` 는 날짜별 기록이라 옛 이름을 그대로 뒀다. 바꾸면 그때의 기록이
 아니게 된다. 대신 `ARCHITECTURE.md` 에 옛 이름 → 새 이름 표를 넣어 찾을 수 있게 했다.
 
 ### 감수하는 위험 — 미래 데이터 훔쳐보기
