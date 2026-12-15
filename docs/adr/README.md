@@ -2,7 +2,7 @@
 
 되돌리기 어렵거나 방법론에 영향을 주는 결정을 한 건씩 기록한다.
 "왜 이렇게 정했는가"를 나중에 추적하기 위한 것. `docs/foundation/PROJECT_GUIDELINES.md`(방법론)와
-`docs/project/CHANGELOG.md`(지침서 버전 이력)와는 별개 — ADR은 **구현 결정**을 다룬다.
+`docs/archive/CHANGELOG-guidelines-v4.md`(지침서 v4.0.x 버전 이력, 이후 변경 이력은 ADR)와는 별개 — ADR은 **구현 결정**을 다룬다.
 
 ## 작성 규칙
 
@@ -39,3 +39,5 @@
 | [0022](0022-minute-bars-from-one-minute.md) | 굵은 분봉은 1분봉으로 만들고 전수 대조 | 수락 (2026-08-29) |
 | [0023](0023-min1-two-brokers.md) | 1분봉은 시장마다 창구 하나씩(전부 키움) · 한도 끝까지 | 수락 (2026-08-30) |
 | [0024](0024-llm-research-partner.md) | LLM 은 리서치 파트너 + 5단계 구조로 개편 | 수락 (2026-09-11) |
+| [0025](0025-minimal-docs-structure.md) | 문서 구조를 최소로 줄인다 | 수락 (2026-12-15) |
+| [0026](0026-analysis-period-2023-09.md) | 분석 기간을 2023-09쯤부터로 바꾼다 | 제안 (2026-12-15) |

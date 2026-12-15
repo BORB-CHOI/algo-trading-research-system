@@ -30,9 +30,9 @@ algo-trading-research-system/
 │   ├── README.md                 ← 문서의 단일 시작점
 │   ├── foundation/               ← 확정 원칙·아키텍처·데이터 계약
 │   ├── research/                 ← 확인 전 가설·확인 후 결과
-│   ├── development/              ← 개발 환경·기여 절차
-│   ├── project/                  ← 진행 상황·변경 이력
-│   └── adr/                      ← 되돌리기 어려운 구현 결정
+│   ├── DEVELOPMENT.md            ← 개발 환경·기여 절차·수집 로그 운영
+│   ├── adr/                      ← 되돌리기 어려운 구현 결정(변경 이력 포함)
+│   └── archive/                  ← 끝난 문서 보관
 ├── src/
 │   ├── layer1_market_data/  1단계 정량 데이터 모으기          (가동 중)
 │   ├── layer2_backtest/     2단계 통계 — 전략 규칙·백테스트   (가동 중)
@@ -171,5 +171,5 @@ make web   # 프런트 — Vite :5173
 - `docs/foundation/PROJECT_GUIDELINES.md`는 **확정된 원칙만** 담는다. 확인 안 된 주장은
   `docs/research/hypotheses/`에 둔다
 - 되돌리기 어려운 결정은 `docs/adr/` 에 한 건씩. **뒤집을 때 지우지 않고 상태만 바꾼다**
-- 변경 이력은 `docs/project/CHANGELOG.md`
+- 변경 이력은 `docs/adr/`의 ADR(2026-12-15~). 이전 지침서 이력은 `docs/archive/CHANGELOG-guidelines-v4.md`
 - 머릿속 시뮬레이션으로 지침서 갱신 ❌ — 실제 구현·데이터·실거래 경험 기반으로만
