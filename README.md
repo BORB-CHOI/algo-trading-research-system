@@ -126,7 +126,7 @@ make web   # 프런트 — Vite :5173
   `docs/research/hypotheses/`로 이관.
   v3.8 원본은 2026-08-23 저장소 정리로 삭제됐고 git 이력에 보존
 - **역할 경계 명문화** — AI가 조건·임계값·우선순위·구간을 정하지 않는다
-  (옛 서술 — [ADR-0027](docs/adr/0027-ai-strategy-discovery-translation.md)로 일부 대체, 제안:
+  (옛 서술 — [ADR-0027](docs/adr/0027-ai-strategy-discovery-translation.md)로 일부 대체, 수락:
   AI가 조건·값을 제안할 수 있고, 검증과 승인을 거친 것만 쓴다)
 - **구간 강제 제거** — 화면에서 고른 날짜가 그대로 검사 구간. 기본값 2007~ (리먼 전부터)
   (옛 서술 — 채택 판정은 연도 단위 K겹으로 바뀐다, [ADR-0029](docs/adr/0029-yearly-kfold-trial-log.md), 수락.
