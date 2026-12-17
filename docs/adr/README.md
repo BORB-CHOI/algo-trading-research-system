@@ -31,11 +31,11 @@
 | [0013](0013-fib-start-cycle-low.md) | 전략 1호 파동 = 상승장 사이클 | 수락 → [개정](0013-fib-start-cycle-low-revision.md)(6차, 2026-08-07) |
 | [0014](0014-support-resistance-targets.md) | 목표가 = 지지/저항 존 (라운드 피겨·VWAP 폐기) | 수락 (개정 2 적용) |
 | [0015](0015-strategy-one-backtest-v1.md) | ④ 백테스팅 — 전략 1호 전수 검사 v1 | 수락 |
-| [0016](0016-industry-momentum.md) | 업종/산업 모멘텀 | 제안 |
+| [0016](0016-industry-momentum.md) | 업종/산업 모멘텀 | 대체됨 (ADR-0030, 2026-12-17) |
 | [0017](0017-daily-wave-replan.md) | 백테스트 라운드 중 파동 매일 갱신 (주문 정정) | 폐기 (2026-08-22) |
 | [0018](0018-namuh-plug-broker.md) | 주문 창구 = 나무증권(PLUG), KIS 는 데이터용 병행 | 수락 (모의 왕복 검증 1건 조건부) |
 | [0019](0019-ats-identity-v4.md) | ATS 정체성 v4.0 — 확인하는 시스템 + 전략 9단 계층 | 수락 (2026-08-16) · 일부 대체됨(ADR-0027·0029, 둘 다 2026-12-16 수락) |
-| [0020](0020-stage-values-flow-through.md) | 단계 사이로 값이 흐르게 한다 (검색식 → 진입) | 제안 |
+| [0020](0020-stage-values-flow-through.md) | 단계 사이로 값이 흐르게 한다 (검색식 → 진입) | 수락 (2026-12-17) |
 | [0021](0021-period-bars-from-daily.md) | 주·월봉은 일봉으로 만들고 매일 전수 대조 | 수락 |
 | [0022](0022-minute-bars-from-one-minute.md) | 굵은 분봉은 1분봉으로 만들고 전수 대조 | 수락 (2026-08-29) |
 | [0023](0023-min1-two-brokers.md) | 1분봉은 시장마다 창구 하나씩(전부 키움) · 한도 끝까지 | 수락 (2026-08-30) |

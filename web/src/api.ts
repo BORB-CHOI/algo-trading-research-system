@@ -588,6 +588,34 @@ export type BacktestResponse = {
   codes?: number // 한 번이라도 걸린 종목 수
   open_rounds?: number // 구간 끝까지 안 팔린 라운드
   closed_metrics?: BacktestResponse['metrics'] // 안 팔린 걸 뺀 성적
+  account?: {
+    initial_capital: number
+    final_capital: number
+    total_return: number
+    max_drawdown: number
+    taken_trades: number
+    skipped_trades: number
+    max_concurrent_positions: number
+    position_weight: number
+    max_positions: number
+  }
+  kfold?: {
+    n_trials: number
+    embargo_days: number
+    dsr: number | null
+    folds: {
+      fold_index: number
+      test_years: number[]
+      train_trades: number
+      test_trades: number
+      purged_trades: number
+      embargoed_trades: number
+      reliable: boolean
+      win_rate: number | null
+      avg_net_return: number | null
+      cum_net_return: number | null
+    }[]
+  }
 }
 
 export async function postBacktest(req: BacktestRequest): Promise<BacktestResponse> {

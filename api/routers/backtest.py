@@ -17,6 +17,8 @@ from src.layer1_market_data.marcap_loader import available_years, load_years
 from src.layer1_market_data.unified import is_unified, unified_last_day
 from src.layer2_backtest import support_resistance
 from src.layer2_backtest.backtest import resolve_period
+from src.layer2_backtest.capital import CapitalConfig, simulate_account
+from src.layer2_backtest.kfold import deflated_sharpe_ratio, split_yearly_folds
 from src.layer2_backtest.strategy_one import DEFAULT_BUY_WAIT_DAYS, run_strategy_one
 from src.layer2_backtest.walk_forward import Progress, run_walk_forward
 
@@ -84,6 +86,15 @@ class BacktestRequest(BaseModel):
     # (2026-08-10 폐기) reenter_same_wave — 이제 검색식에 걸린 날마다 무조건 라운드를
     # 열므로(중복 허용) 켜고 끌 것이 없다. 옛 저장본이 보내와도 무시한다.
     reenter_same_wave: bool = False
+    # 계좌 자금 성과 (ADR-0031, BORB-66) — 기본값은 오너 결정(2,000만원 · 10% · 최대 10종목 · 손실 한도 없음)
+    initial_capital: float = 20_000_000.0
+    position_weight: float = 0.10
+    max_positions: int = 10
+    max_drawdown_stop: float | None = None
+    # 연도 단위 K겹 검증 (ADR-0029, BORB-109)
+    kfold_k: int | None = None
+    kfold_embargo_days: int = 0
+    n_trials: int = 1
 
 
 def _strategy_kwargs(req: BacktestRequest) -> dict:
@@ -175,6 +186,61 @@ def _archive(result: dict, req: BacktestRequest) -> dict:
     # 그 뒤 구간을 통합인 줄 알고 본다.
     result["market"] = req.market
     result["unified_until"] = unified_last_day() if is_unified(req.market) else None
+
+    rows = result.get("results") or []
+    try:
+        cfg = CapitalConfig(
+            initial_capital=req.initial_capital,
+            position_weight=req.position_weight,
+            max_positions=req.max_positions,
+            max_drawdown_stop=req.max_drawdown_stop,
+        )
+        acc = simulate_account(rows, cfg)
+        result["account"] = {
+            "initial_capital": acc.initial_capital,
+            "final_capital": acc.final_capital,
+            "total_return": acc.total_return,
+            "max_drawdown": acc.max_drawdown,
+            "taken_trades": acc.taken_trades,
+            "skipped_trades": acc.skipped_trades,
+            "max_concurrent_positions": acc.max_concurrent_positions,
+            "position_weight": cfg.position_weight,
+            "max_positions": cfg.max_positions,
+        }
+    except ValueError as e:
+        result.setdefault("warnings", []).append(f"계좌 자금 계산 건너뜀 — {e}")
+
+    try:
+        folds = split_yearly_folds(
+            rows,
+            k=req.kfold_k,
+            purge=True,
+            embargo_days=req.kfold_embargo_days,
+        )
+        rets = [float(r["net_return"]) for r in rows if r.get("net_return") is not None]
+        dsr = deflated_sharpe_ratio(rets, n_trials=req.n_trials)
+        result["kfold"] = {
+            "n_trials": req.n_trials,
+            "embargo_days": req.kfold_embargo_days,
+            "dsr": dsr,
+            "folds": [
+                {
+                    "fold_index": f.fold_index,
+                    "test_years": list(f.test_years),
+                    "train_trades": f.train_trades,
+                    "test_trades": f.test_trades,
+                    "purged_trades": f.purged_trades,
+                    "embargoed_trades": f.embargoed_trades,
+                    "reliable": f.reliable,
+                    "win_rate": f.win_rate,
+                    "avg_net_return": f.avg_net_return,
+                    "cum_net_return": f.cum_net_return,
+                }
+                for f in folds
+            ],
+        }
+    except ValueError as e:
+        result.setdefault("warnings", []).append(f"K겹 검증 계산 건너뜀 — {e}")
     try:
         result["run_id"] = run_store.save_run(
             result,

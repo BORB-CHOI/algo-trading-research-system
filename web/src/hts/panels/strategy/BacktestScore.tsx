@@ -135,12 +135,62 @@ export function BacktestScore({ result }: { readonly result: BacktestResponse })
             title="구간이 끝날 때까지 목표가에 안 닿은 건. 강제로 판 걸로 치지 않습니다."
           />
         )}
+        {result.account && (
+          <>
+            <Tile
+              label="계좌 수익률"
+              value={`${result.account.total_return > 0 ? '+' : ''}${(result.account.total_return * 100).toFixed(1)}%`}
+              tone={result.account.total_return >= 0 ? 'up' : 'down'}
+              sub={`${Math.round(result.account.initial_capital / 10000).toLocaleString()}만 → ${Math.round(result.account.final_capital / 10000).toLocaleString()}만원`}
+              title={`종목당 ${(result.account.position_weight * 100).toFixed(0)}%, 최대 ${result.account.max_positions}종목 동시 보유 기준`}
+            />
+            <Tile
+              label="최대 낙폭(MDD)"
+              value={`${(result.account.max_drawdown * 100).toFixed(1)}%`}
+              tone={result.account.max_drawdown < 0 ? 'down' : ''}
+              sub={`체결 ${result.account.taken_trades.toLocaleString()} · 한도초과 ${result.account.skipped_trades.toLocaleString()}`}
+              title="계좌 최고점 대비 가장 크게 빠진 비율과 동시 보유 한도 초과로 건너뛴 거래 수"
+            />
+          </>
+        )}
       </div>
 
       {!h.reliable && (
         <p className="hint warn">
           사고판 게 {h.nTrades}번뿐입니다 — 30번이 안 되면 이 숫자를 믿지 않습니다(가드레일).
         </p>
+      )}
+
+      {result.kfold && result.kfold.folds.length > 0 && (
+        <section style={{ marginTop: 12 }}>
+          <h5>
+            연도별 K겹 검증 ({result.kfold.folds.length}겹
+            {result.kfold.dsr != null ? ` · 보정 샤프 확률 ${(result.kfold.dsr * 100).toFixed(0)}%` : ''})
+          </h5>
+          <p className="hint">
+            연도 단위로 겹을 나누고 경계에 걸친 거래(purge·embargo)를 제외해 확인한 결과입니다.
+          </p>
+          <div className="bt-barlabels">
+            {result.kfold.folds.map((f) => (
+              <div key={f.fold_index} className="row" style={{ height: BAR_H }}>
+                <span className="k">{f.test_years.join('~')}</span>
+                <span className={`v ${f.avg_net_return != null ? chgClass(f.avg_net_return) : ''}`}>
+                  {f.avg_net_return == null
+                    ? '-'
+                    : `${f.avg_net_return > 0 ? '+' : ''}${(f.avg_net_return * 100).toFixed(2)}%`}
+                </span>
+                <span className="n">
+                  {f.test_trades.toLocaleString()}번 · 승률{' '}
+                  {f.win_rate == null ? '-' : `${(f.win_rate * 100).toFixed(0)}%`}
+                  {f.purged_trades + f.embargoed_trades > 0
+                    ? ` · 경계제외 ${f.purged_trades + f.embargoed_trades}`
+                    : ''}
+                  {!f.reliable ? ' (표본<30)' : ''}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="bt-panes">
