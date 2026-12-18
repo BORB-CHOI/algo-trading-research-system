@@ -27,6 +27,7 @@ KIS 는 엔드포인트가 200 개가 넘는데, 인증 헤더와 실패 판정 
 from __future__ import annotations
 
 import logging
+import os
 import re
 import threading
 import time
@@ -209,9 +210,16 @@ class KisClient:
 
     def _wait_turn(self) -> None:
         """직전 호출로부터 `min_interval_sec` 가 지나지 않았으면 그만큼 기다린다."""
-        if self._policy.min_interval_sec <= 0 or self._last_call_at is None:
+        min_interval = self._policy.min_interval_sec
+        env_raw = os.environ.get("KIS_MIN_INTERVAL_SEC", "").strip()
+        if env_raw:
+            try:
+                min_interval = max(min_interval, float(env_raw))
+            except ValueError:
+                pass
+        if min_interval <= 0 or self._last_call_at is None:
             return
-        remaining = self._policy.min_interval_sec - (self._monotonic() - self._last_call_at)
+        remaining = min_interval - (self._monotonic() - self._last_call_at)
         if remaining > 0:
             self._sleep(remaining)
 
