@@ -118,6 +118,25 @@ export function BacktestScore({ result }: { readonly result: BacktestResponse })
           sub="수수료·세금 뺀 값"
           title="한 종목에 한 번 들어갔을 때 평균적으로 어땠나. 계좌 수익률이 아닙니다."
         />
+        <Tile
+          label="손익비"
+          value={h.payoffRatio == null ? '-' : `${h.payoffRatio.toFixed(2)}배`}
+          tone={h.payoffRatio == null ? '' : h.payoffRatio >= 1 ? 'up' : 'down'}
+          sub={
+            h.avgWin != null && h.avgLoss != null
+              ? `이길 때 +${(h.avgWin * 100).toFixed(1)}% / 질 때 ${(h.avgLoss * 100).toFixed(1)}%`
+              : undefined
+          }
+          title="이겼을 때 평균 수익 ÷ 졌을 때 평균 손실. 1배보다 크면 벌 때 더 크게 법니다."
+        />
+        {(h.avgMfe != null || h.avgMae != null) && (
+          <Tile
+            label="보유 중 최고·최저"
+            value={`${h.avgMfe == null ? '-' : `+${(h.avgMfe * 100).toFixed(1)}%`} / ${h.avgMae == null ? '-' : `${(h.avgMae * 100).toFixed(1)}%`}`}
+            sub="최대 이익 폭(MFE) · 최대 손실 폭(MAE)"
+            title="보유 기간 중 고가 기준 가장 많이 올랐던 폭과 저가 기준 가장 많이 빠졌던 폭의 평균"
+          />
+        )}
         {h.closedTrades != null && (
           <Tile
             label="다 판 것만"

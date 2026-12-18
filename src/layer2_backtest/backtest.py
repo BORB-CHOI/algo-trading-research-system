@@ -79,6 +79,8 @@ class Trade:
     gross_return: float  # 비용 전
     net_return: float  # 비용·슬리피지 후 (ADR-0004)
     slippage_rate: float = 0.0  # 이 거래에 적용된 왕복 슬리피지율
+    mfe: float | None = None  # 보유 중 최대 이익 폭 (High 최고가 / 매수가 - 1)
+    mae: float | None = None  # 보유 중 최대 손실 폭 (Low 최저가 / 매수가 - 1)
 
 
 @dataclass

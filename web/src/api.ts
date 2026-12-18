@@ -578,8 +578,11 @@ export type BacktestResponse = {
     win_rate: number | null
     avg_win: number | null
     avg_loss: number | null
+    payoff_ratio?: number | null
     expectancy: number | null
     cum_net_return: number
+    avg_mfe?: number | null
+    avg_mae?: number | null
     reliable: boolean // N ≥ 30 (CLAUDE.md: N<30 신뢰 불가)
   }
   // ── 전 구간 검사(walk_forward)에만 실리는 값 ──

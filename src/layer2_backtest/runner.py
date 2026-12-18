@@ -168,7 +168,12 @@ def _select_universe(
     return codes, base_date, names
 
 
-def aggregate_returns(rets: list[float]) -> dict:
+def aggregate_returns(
+    rets: list[float],
+    *,
+    mfes: list[float] | None = None,
+    maes: list[float] | None = None,
+) -> dict:
     """순수익률 목록 → 집계 지표. **정의는 여기 한 곳뿐이다.**
 
     보관함에서 꺼낸 결과(거래 객체가 아니라 숫자만 남아 있다)도 같은 정의로 세야
@@ -181,19 +186,30 @@ def aggregate_returns(rets: list[float]) -> dict:
             "win_rate": None,
             "avg_win": None,
             "avg_loss": None,
+            "payoff_ratio": None,
             "expectancy": None,
             "cum_net_return": 0.0,
+            "avg_mfe": None,
+            "avg_mae": None,
             "reliable": False,
         }
     s = pd.Series(rets)
     wins, losses = s[s > 0], s[s <= 0]
+    avg_win = float(wins.mean()) if len(wins) else 0.0
+    avg_loss = float(losses.mean()) if len(losses) else 0.0
+    payoff_ratio = float(avg_win / abs(avg_loss)) if (len(wins) and avg_loss < 0) else None
+    valid_mfes = [float(x) for x in (mfes or []) if x is not None]
+    valid_maes = [float(x) for x in (maes or []) if x is not None]
     return {
         "n_trades": n,
         "win_rate": float((s > 0).mean()),
-        "avg_win": float(wins.mean()) if len(wins) else 0.0,
-        "avg_loss": float(losses.mean()) if len(losses) else 0.0,
+        "avg_win": avg_win,
+        "avg_loss": avg_loss,
+        "payoff_ratio": payoff_ratio,
         "expectancy": float(s.mean()),
         "cum_net_return": float((1 + s).prod() - 1),
+        "avg_mfe": float(pd.Series(valid_mfes).mean()) if valid_mfes else None,
+        "avg_mae": float(pd.Series(valid_maes).mean()) if valid_maes else None,
         "reliable": n >= MIN_RELIABLE_TRADES,
     }
 
@@ -204,10 +220,16 @@ def _aggregate(trades: list[Trade]) -> dict:
     - win_rate: net_return > 0 비율. avg_win/avg_loss: 이익/손실(본전 이하 포함) 쪽 평균.
       한쪽이 비면 0.0 — expectancy = win_rate·avg_win + (1−win_rate)·avg_loss 가
       항상 평균 순수익률과 일치하게 유지한다.
+    - payoff_ratio: 손익비 = avg_win / |avg_loss|. 이익 또는 손실이 비면 None.
+    - avg_mfe / avg_mae: 보유 기간 중 최대 이익 폭 / 최대 손실 폭의 평균.
     - cum_net_return: Π(1+r)−1. 순차 복리 가정(자본 배분 무시 — 모듈 docstring 한계).
     - reliable: N ≥ 30 (CLAUDE.md: N<30 신뢰 불가).
     """
-    return aggregate_returns([t.net_return for t in trades])
+    return aggregate_returns(
+        [t.net_return for t in trades],
+        mfes=[t.mfe for t in trades if t.mfe is not None],
+        maes=[t.mae for t in trades if t.mae is not None],
+    )
 
 
 def run_universe(

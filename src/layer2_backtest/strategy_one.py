@@ -354,6 +354,13 @@ def _run_symbol(
     gross = exit_value / avg_entry - 1.0
     net = cost.net_return(gross)
     last_exit = max(e["date"] for e in exits)
+    holding = scan[(scan["Date"] >= first_fill) & (scan["Date"] <= last_exit)]
+    if not holding.empty and avg_entry > 0:
+        mfe = float(holding["High"].max() / avg_entry - 1.0)
+        mae = float(holding["Low"].min() / avg_entry - 1.0)
+    else:
+        mfe = None
+        mae = None
     # 왜 이 값이 나왔는지 화면에서 펴 볼 수 있게 근거를 같이 싣는다 (오너 2026-08-09:
     # "뭐가 어떻게 돌았다는 건지 하나도 모르겠다"). 종목당 대여섯 줄이라 응답이 안 커진다.
     row.update(
@@ -363,6 +370,8 @@ def _run_symbol(
         last_exit=last_exit.strftime("%Y-%m-%d"),
         gross_return=gross,
         net_return=net,
+        mfe=mfe,
+        mae=mae,
         sell_orders=[
             {"tranche": k + 1, "price": px, "rebound_pct": float(s["rebound_pct"])}
             for k, (px, s) in enumerate(zip(sell_px, sells, strict=True))
@@ -392,6 +401,8 @@ def _run_symbol(
         exit_price=float(exit_value),
         gross_return=float(gross),
         net_return=float(net),
+        mfe=mfe,
+        mae=mae,
     )
     return row, trade
 
