@@ -68,7 +68,8 @@ function RowChart(props: {
   // 무엇을 보여줄 범위인가. 기본은 **기준일 보기** (오너 지시 2026-08-22).
   // 기준일까지의 500봉 — "왜 이 날 걸렸나"를 보는 자리다. 체결은 전부 기준일 다음날부터라
   // 이 화면에는 매수·매도 표식이 안 나온다. 산 자리를 보려면 '산 뒤 흐름'으로 바꾼다.
-  const [range, setRange] = useState<'trade' | 'all' | 'plan'>('plan')
+  // 기본은 **산 뒤 흐름** — 차트를 열자마자 매수·매도 표식이 화면 한가운데 보이게 한다.
+  const [range, setRange] = useState<'trade' | 'all' | 'plan'>('trade')
 
   /** 이 매매가 벌어진 구간의 끝 — 마지막 청산. 안 팔렸으면 검사 끝까지. */
   const tradeEnd = r.last_exit ?? (r.open ? endDate : (r.first_fill ?? planDate))
@@ -98,8 +99,11 @@ function RowChart(props: {
     if (drawnRef.current || !readyRef.current || !simRef.current) return
     drawnRef.current = true
     const s = simRef.current
-    void fit(range)
-    proRef.current?.applySimulation({ lines: s.lines, fills: s.fills, series: s.series })
+    const payload = { lines: s.lines, fills: s.fills, series: s.series }
+    proRef.current?.applySimulation(payload)
+    void fit(range).then(() => {
+      proRef.current?.applySimulation(payload)
+    })
   }
 
   useEffect(() => {

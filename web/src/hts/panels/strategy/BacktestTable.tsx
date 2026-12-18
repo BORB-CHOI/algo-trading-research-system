@@ -67,7 +67,11 @@ function RoundRow(props: {
       <tr className="round" onClick={onToggle}>
         <td className="ind">
           <span className="mono dim">{open ? '▾' : '▸'}</span> {planDate ?? '-'}
-          {r.stopped && <span className="chip warn">손절</span>}
+          {r.stopped && (
+            <span className="chip warn">
+              {r.net_return != null && r.net_return > 0 ? '부분손절' : '손절'}
+            </span>
+          )}
           {r.open && <span className="chip">안 팔림</span>}
         </td>
         <td className="num">{r.n_buys}번</td>
