@@ -199,6 +199,45 @@ def last_date_of(path: Path, date_col: str) -> str:
     return last_dates.of(path, date_col)
 
 
+# 장중에 켰을 때 저장할 마지막 날짜. 비어 있으면 자르지 않는다.
+# ADR-0018 3항(오너 결정 2026-08-18): 장중엔 어제까지가 정본이다. 진행 중인 오늘 봉을
+# 파일에 쓰면 다음 회차가 그 파일을 최신으로 보고 다시 받지 않아 미완성 봉이 남는다.
+_CAP_DAY = ""
+_CAP_DATE_COLS = ("bsop_date", "stck_bsop_date")
+
+
+def intraday_cap(last_day: str, now: datetime | None = None) -> str:
+    """장중이면 직전 거래일을, 아니면 빈 문자열을 돌려준다.
+
+    장중 = 오늘이 마지막 거래일이고 `KIS_READY_AFTER`(20:05, NXT 애프터마켓 종료) 전이다.
+    직전 거래일은 나무 기준 종목 일봉 1콜에서 오늘보다 앞선 가장 늦은 날짜로 정한다.
+    나무가 안 되면 KRX Open API 에 묻는다 — 그날 자료가 다음날 08:00 에 올라오므로
+    장중엔 직전 거래일이 나온다.
+    """
+    now = now or datetime.now()
+    today = now.strftime("%Y%m%d")
+    if last_day != today or now.strftime("%H:%M") >= KIS_READY_AFTER:
+        return ""
+    try:
+        rows = bars.call_page("KRX", REFERENCE_CODE, "1", None, today)
+        prev = max(
+            (str(r["bsop_date"]) for r in rows if r.get("bsop_date") and str(r["bsop_date"]) < today),
+            default="",
+        )
+        if prev:
+            return prev
+    except bars.NhplugError:
+        pass
+    key = krx_openapi.auth_key()
+    if not key:
+        return ""
+    try:
+        prev = krx_openapi.last_trading_day(key)
+    except krx_openapi.KrxApiError:
+        return ""
+    return prev if prev < today else ""
+
+
 def market_last_trading_day() -> str:
     """시장의 마지막 거래일 — 나무 기준 종목 일봉 **1회 호출**로, 못 물으면 KRX Open API 로.
 
@@ -254,6 +293,11 @@ def merge_save(
     하나 있다: 낮에 대체 창구로 채워 둔 반쪽 행을 정본으로 덮을 때다(`_src` 표시).
     그때는 `force=True` 로 불러 반드시 저장한다 — 안 그러면 반쪽 행이 영영 남는다.
     """
+    if _CAP_DAY:
+        # 장중 회차 — 직전 거래일 뒤의 행(진행 중인 오늘 봉·오늘 수급)은 버린다.
+        for col in _CAP_DATE_COLS:
+            if col in new.columns:
+                new = new[new[col].astype(str) <= _CAP_DAY]
     if new.empty:
         return 0
     frames = [old, new] if old is not None and not old.empty else [new]
@@ -573,7 +617,7 @@ def _kis_multi_client() -> KisClient | None:
     """멀티시세용 KIS 클라이언트. 실전 키가 없으면 None — 그러면 나무 경로로 간다."""
     try:
         creds, token = supply.make_client_parts()
-    except (SystemExit, KeyError):
+    except (SystemExit, KeyError, TokenIssueError):
         return None
     return KisClient(creds, token, policy=KIS_MULTI_POLICY)
 
@@ -1973,6 +2017,13 @@ def _run_update(*, progress: ProgressFn | None = None, diagnostic_run_id: str | 
         last_day = market_last_trading_day()
         step(f"⓪ 시장 마지막 거래일: {last_day or '(판정 실패 — 전부 확인한다)'}")
         summary["last_trading_day"] = last_day
+        cap = intraday_cap(last_day)
+        if cap:
+            global _CAP_DAY
+            _CAP_DAY = cap
+            last_day = cap
+            summary["intraday_cap"] = cap
+            step(f"⓪-1 장중이라 {cap} 까지만 저장한다 (ADR-0018 3항)")
         step("⓪-2 marcap 뒤쪽 공백 (KRX)...")
         summary["recent"] = krx_gapfill.fill_marcap_gap()
         # 수정주가 일봉은 marcap + KRX 보충분을 읽어 만든다 — 공백을 채운 **뒤에** 띄운다.
